@@ -1,4 +1,5 @@
 import type { CircuitJson } from "circuit-json"
+import { formatPhysicalPackageSize } from "./format-physical-package-size"
 import type { ComponentGroup } from "./types"
 
 interface CircuitRecord extends Record<string, unknown> {
@@ -221,10 +222,7 @@ const selectComponents = (
         cad.footprinter_string.trim()
           ? cad.footprinter_string.trim()
           : undefined
-      const physicalSize =
-        typeof pcb?.width === "number" && typeof pcb.height === "number"
-          ? `${pcb.width}x${pcb.height}`
-          : undefined
+      const physicalSize = formatPhysicalPackageSize(pcb)
       return { source, footprint, physicalSize }
     })
 
