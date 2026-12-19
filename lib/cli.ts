@@ -65,26 +65,27 @@ const parseOptions = (args: string[]): FdmComponentBoxOptions => {
       continue
     }
 
+    const isNumberFlag = Object.hasOwn(numberFlags, flag)
+    const isStringFlag = Object.hasOwn(stringFlags, flag)
+    if (!isNumberFlag && !isStringFlag) {
+      throw new Error(`Unknown option: ${flag}`)
+    }
+
     const nextValue = args[index + 1]
     if (!nextValue) throw new Error(`Missing value for ${flag}`)
 
-    const numberKey = numberFlags[flag]
-    if (numberKey) {
+    if (isNumberFlag) {
       const value = Number(nextValue)
-      if (!Number.isFinite(value)) throw new Error(`Invalid number for ${flag}`)
-      Object.assign(options, { [numberKey]: value })
+      if (nextValue.trim() === "" || !Number.isFinite(value)) {
+        throw new Error(`Invalid number for ${flag}`)
+      }
+      Object.assign(options, { [numberFlags[flag]!]: value })
       index += 1
       continue
     }
 
-    const stringKey = stringFlags[flag]
-    if (stringKey) {
-      Object.assign(options, { [stringKey]: nextValue })
-      index += 1
-      continue
-    }
-
-    throw new Error(`Unknown option: ${flag}`)
+    Object.assign(options, { [stringFlags[flag]!]: nextValue })
+    index += 1
   }
 
   return options

@@ -1,26 +1,50 @@
 import { getScaledLabelMetrics } from "./label-text"
 
 const compactNumericRange = (refdes: readonly string[]): string | undefined => {
+  if (refdes.length < 2) return undefined
   const parsed = refdes.map((value) => {
     const match = /^(.*?)(\d+)$/.exec(value)
-    return match ? { prefix: match[1]!, number: Number(match[2]) } : undefined
+    return match
+      ? { prefix: match[1]!, digits: match[2]!, number: Number(match[2]) }
+      : undefined
   })
   if (parsed.some((value) => !value)) return undefined
-  const values = parsed as Array<{ prefix: string; number: number }>
+  const values = parsed as Array<{
+    prefix: string
+    digits: string
+    number: number
+  }>
   const prefix = values[0]!.prefix
   if (values.some((value) => value.prefix !== prefix)) return undefined
 
-  const ranges: Array<{ start: number; end: number }> = []
-  for (const number of [...new Set(values.map((value) => value.number))].sort(
+  const hasLeadingZero = values.some((value) => /^0\d+$/.test(value.digits))
+  const padWidth = hasLeadingZero ? values[0]!.digits.length : 0
+  if (
+    hasLeadingZero &&
+    values.some((value) => value.digits.length !== padWidth)
+  ) {
+    return undefined
+  }
+
+  const uniqueNumbers = [...new Set(values.map((value) => value.number))].sort(
     (a, b) => a - b,
-  )) {
+  )
+  if (uniqueNumbers.length !== values.length) return undefined
+
+  const formatNumber = (number: number): string =>
+    padWidth > 0 ? String(number).padStart(padWidth, "0") : String(number)
+
+  const ranges: Array<{ start: number; end: number }> = []
+  for (const number of uniqueNumbers) {
     const previous = ranges[ranges.length - 1]
     if (previous && number === previous.end + 1) previous.end = number
     else ranges.push({ start: number, end: number })
   }
   return ranges
     .map(({ start, end }) =>
-      start === end ? `${prefix}${start}` : `${prefix}${start}-${end}`,
+      start === end
+        ? `${prefix}${formatNumber(start)}`
+        : `${prefix}${formatNumber(start)}-${formatNumber(end)}`,
     )
     .join(",")
 }
